@@ -33,18 +33,18 @@ def d_ozod(cv, t, lt):
     b = card(cv, (110, 1180, 970, 1480), seg(lt, 0.4, 0.8))
     if b:
         text_at(cv, (160, 1215), 'Daromad soligʻidan ozod', 40, GREY, IB, 1)
-        text_at(cv, (160, 1270), 'hozircha 3 000 000 gacha', 58, GREEN, IX, seg(t, 19.4, 19.8))
+        text_at(cv, (160, 1270), 'hozircha 3 000 000 gacha', 58, GREEN, IX, seg(t, 19.4, 20.2), count=True)
         text_at(cv, (160, 1375), '6 000 000 ga oshirish eʼlon qilingan', 38, GOLD, IB, seg(t, 21.0, 21.4))
 
 def d_misol(cv, t, lt):
     b = card(cv, (110, 1120, 970, 1560), seg(lt, 0.2, 0.6))
     if not b: return
-    text_at(cv, (160, 1160), 'Oylik:', 48, GREY, IB, seg(t, 25.6, 25.9)); text_at(cv, (920, 1160), '8 000 000', 52, INK, IX, seg(t, 25.8, 26.1), 'ra')
-    text_at(cv, (160, 1245), 'Maktabga:', 48, GREY, IB, seg(t, 27.0, 27.3)); text_at(cv, (920, 1245), '2 000 000', 52, INK, IX, seg(t, 27.2, 27.5), 'ra')
+    text_at(cv, (160, 1160), 'Oylik:', 48, GREY, IB, seg(t, 25.6, 25.9)); text_at(cv, (920, 1160), '8 000 000', 52, INK, IX, seg(t, 25.8, 26.5), 'ra', count=True)
+    text_at(cv, (160, 1245), 'Maktabga:', 48, GREY, IB, seg(t, 27.0, 27.3)); text_at(cv, (920, 1245), '2 000 000', 52, INK, IX, seg(t, 27.2, 27.9), 'ra', count=True)
     if t >= 29.0:
-        text_at(cv, (160, 1345), 'Odatda soliq:', 48, GREY, IB, seg(t, 29.3, 29.6)); text_at(cv, (920, 1345), '960 000', 52, RED, IX, seg(t, 29.6, 29.9), 'ra')
+        text_at(cv, (160, 1345), 'Odatda soliq:', 48, GREY, IB, seg(t, 29.3, 29.6)); text_at(cv, (920, 1345), '960 000', 52, RED, IX, seg(t, 29.6, 30.3), 'ra', count=True)
         strike(cv, 155, 1378, 925, t, 30.9)
-        text_at(cv, (160, 1445), 'Endi:', 52, GREEN, IX, seg(t, 31.0, 31.3)); text_at(cv, (920, 1445), '720 000', 64, GREEN, IX, seg(t, 31.2, 31.5), 'ra')
+        text_at(cv, (160, 1445), 'Endi:', 52, GREEN, IX, seg(t, 31.0, 31.3)); text_at(cv, (920, 1445), '720 000', 64, GREEN, IX, seg(t, 31.2, 31.9), 'ra', count=True)
 
 def d_teja(cv, t, lt):
     price_tag(cv, t, 32.6, 'YILIGA TEJAYSIZ', '2 880 000', '+240 000 soʻm har oy', (540, 1300), rot=-5)

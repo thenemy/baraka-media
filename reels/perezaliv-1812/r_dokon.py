@@ -3,7 +3,7 @@ from remake import *
 A = '/home/claude/baraka-media/reels/v07_dokon_3qism.mp4'
 
 def row(cv, y, l, v, t, ta, col=INK, sz=50, lcol=GREY):
-    text_at(cv, (160, y), l, sz - 4, lcol, IB, seg(t, ta, ta + 0.3)); text_at(cv, (920, y), v, sz, col, IX, seg(t, ta + 0.15, ta + 0.45), 'ra')
+    text_at(cv, (160, y), l, sz - 4, lcol, IB, seg(t, ta, ta + 0.3)); text_at(cv, (920, y), v, sz, col, IX, seg(t, ta + 0.15, ta + 0.9), 'ra', count=True)
 
 def d_hook(cv, t, lt):
     b = card(cv, (230, 1150, 850, 1450), seg(lt, 0.2, 0.5))
@@ -11,7 +11,7 @@ def d_hook(cv, t, lt):
         text_at(cv, (540, 1200), 'NARX', 36, GREY, IB, 1, 'mm')
         text_at(cv, (540, 1290), '10 000', 96, INK, IX, 1, 'mm')
         strike(cv, 370, 1295, 710, t, 1.1)
-        text_at(cv, (540, 1395), '10 300 soʻm', 60, GREEN, IX, seg(t, 1.6, 1.9), 'mm')
+        text_at(cv, (540, 1395), '10 300 soʻm', 60, GREEN, IX, seg(t, 1.6, 2.0), 'mm')
     if lt > 1.0: pill(cv, 860, 1080, '+3%', GOLD, GREEN, sz=60, h=110, anchor='m')
 
 def d_x2(cv, t, lt):
@@ -52,7 +52,7 @@ def bars(cv, t, t0):
     for i, (lab, v, col) in enumerate([('Oldin', 1216000, GREY), ('Endi', 2584000, GREEN)]):
         g = eoc(seg(t, t0 + 0.3 + i * 0.5, t0 + 1.1 + i * 0.5)); h = int(mx * v / 2584000 * g); x = 170 + i * 240
         if h > 2: d.rounded_rectangle((x, base - h, x + 180, base), 18, fill=col)
-        if g > 0.9: text_at(cv, (x + 90, base - h - 40), f'{v:,}'.replace(',', ' '), 40, INK, IX, 1, 'mm')
+        if g > 0.05: text_at(cv, (x + 90, base - h - 40), f'{int(v*g):,}'.replace(',', ' '), 40, INK, IX, 1, 'mm')
         text_at(cv, (x + 90, base + 30), lab, 34, GREY, IB, 1, 'mm')
     price_tag(cv, t, t0 + 1.6, 'FOYDA', '×2,1', 'ikki barobardan koʻp', (820, 1330), rot=-6)
 

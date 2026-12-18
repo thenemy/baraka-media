@@ -7,6 +7,15 @@ import numpy as np
 from baraka_fx import F, IB, IS, IM, IX, CREAM, INK, GREEN, GREEN2, GOLD, RED, GREY, seg, eoc, eio, backOut, shadow, price_tag
 
 W, H, FPS = 1080, 1920, 30
+import re
+NOW = [0.0]
+def countup(txt, p):
+    """'−2 060 000' -> число отсчитывается при p 0..1"""
+    m = re.search(r'\d[\d ]*\d|\d', txt)
+    if not m or p >= 1: return txt
+    v = int(m.group().replace(' ', '')); cur = int(v * eoc(p))
+    return txt[:m.start()] + f'{cur:,}'.replace(',', ' ') + txt[m.end():]
+
 ST = '/mnt/user-data/uploads/Baraka Marketing/stock'
 OS = '/mnt/user-data/uploads/Baraka Marketing/Our stock'
 CACHE = '/home/claude/rm/cache'
@@ -33,9 +42,10 @@ class Clip:
     def at(self, t, drift=(0.0, 1.0)):
         i = min(max(int(t * FPS), 0), self.n - 1)
         im = Image.open(f'{self.dir}/{i+1:04d}.jpg').convert('RGB')
-        k = drift[0] + (drift[1] - drift[0]) * min(1, t / 6)
-        x, y = int(30 + 30 * k), int(53 - 20 * k)
-        return im.crop((x, y, x + W, y + H))
+        z = 1.0 + 0.07 * min(1, t / 7) + 0.14 * (1 - eoc(t / 0.4))   # медленный наезд + «удар» на входе
+        w, h = 1140 / z, 2026 / z; k = min(1, t / 7)
+        cx, cy = 570 + 20 * k, 1013 - 15 * k
+        return im.crop((int(cx - w / 2), int(cy - h / 2), int(cx + w / 2), int(cy + h / 2))).resize((W, H), Image.BILINEAR)
 
 
 def wrap(text, font, maxw):
@@ -69,7 +79,7 @@ def headline(cv, text, lt, size=70, y0=250, color=(255, 255, 255), hl=None):
             a = seg(lt, k * 0.07, k * 0.07 + 0.25); k += 1
             if a <= 0: x += f.getlength(wd + ' '); continue
             col = GOLD if hl and wd.strip('.,!?—').lower() in hl else color
-            dy = int(18 * (1 - eoc(a)))
+            dy = int(34 * (1 - backOut(a, 2.2)))
             sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ds = ImageDraw.Draw(sh)
             ds.text((x, y + dy), wd, font=f, fill=col + (int(255 * a),))
             cv.alpha_composite(sh)
@@ -78,25 +88,40 @@ def headline(cv, text, lt, size=70, y0=250, color=(255, 255, 255), hl=None):
     return y
 
 
-def pill(cv, x, y, text, fg, bg, sz=30, h=58, anchor='l', outline=None):
-    d = ImageDraw.Draw(cv); f = F(IB, sz); w = f.getlength(text) + 52
+_seen = {}
+def pill(cv, x, y, text, fg, bg, sz=30, h=58, anchor='l', outline=None, static=False):
+    f = F(IB, sz); w = f.getlength(text) + 52
     if anchor == 'm': x -= w / 2
-    d.rounded_rectangle((x, y, x + w, y + h), h // 2, fill=bg, outline=outline, width=3)
-    d.text((x + w / 2, y + h / 2), text, font=f, fill=fg, anchor='mm'); return w
+    if static:
+        d = ImageDraw.Draw(cv); d.rounded_rectangle((x, y, x + w, y + h), h // 2, fill=bg, outline=outline, width=3)
+        d.text((x + w / 2, y + h / 2), text, font=f, fill=fg, anchor='mm'); return w
+    k = (text, x, y); t0 = _seen.setdefault(k, NOW[0]); q = NOW[0] - t0
+    if q < 0: _seen[k] = NOW[0]; q = 0
+    sc = backOut(q / 0.35, 2.6); rot = 6 * math.sin(q * 9) * math.exp(-q * 4)
+    L = Image.new('RGBA', (int(w) + 8, h + 8), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+    d.rounded_rectangle((4, 4, 4 + w, 4 + h), h // 2, fill=bg, outline=outline, width=3)
+    d.text((4 + w / 2, 4 + h / 2), text, font=f, fill=fg, anchor='mm')
+    if sc < 0.02: return w
+    L = L.rotate(rot, expand=True, resample=Image.BICUBIC).resize((max(1, int(L.width * sc)), max(1, int(L.height * sc))), Image.BICUBIC)
+    cv.alpha_composite(L, (int(x + w / 2 - L.width / 2), int(y + h / 2 - L.height / 2))); return w
 
 
 def card(cv, box, a=1.0, fill=(255, 255, 255)):
     if a <= 0: return
-    x0, y0, x1, y1 = box; s = 0.92 + 0.08 * eoc(a); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    bx = (int(cx - (x1 - x0) * s / 2), int(cy - (y1 - y0) * s / 2 + 30 * (1 - eoc(a))), int(cx + (x1 - x0) * s / 2), int(cy + (y1 - y0) * s / 2 + 30 * (1 - eoc(a))))
+    x0, y0, x1, y1 = box; b = backOut(a, 2.0); s = 0.85 + 0.15 * b; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    fl = 5 * math.sin(NOW[0] * 2.2); off = 120 * (1 - b) + fl
+    bx = (int(cx - (x1 - x0) * s / 2), int(cy - (y1 - y0) * s / 2 + off), int(cx + (x1 - x0) * s / 2), int(cy + (y1 - y0) * s / 2 + off))
     shadow(cv, bx, 40, alpha=int(80 * a))
     L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(L).rounded_rectangle(bx, 40, fill=fill + (int(250 * a),))
-    cv.alpha_composite(L); return bx
+    cv.alpha_composite(L); OFF[0] = int(off); return (0, int(off))
 
 
-def text_at(cv, xy, s, size, col, font=IB, a=1.0, anchor='la'):
+OFF = [0]
+def text_at(cv, xy, s, size, col, font=IB, a=1.0, anchor='la', count=False):
     if a <= 0: return
-    L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(L).text(xy, s, font=F(font, size), fill=col + (int(255 * a),), anchor=anchor)
+    if count: s = countup(s, a)
+    xy = (xy[0], xy[1] + OFF[0] + int(14 * (1 - eoc(a))))
+    L = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ImageDraw.Draw(L).text(xy, s, font=F(font, size), fill=col + (int(255 * min(1, a * 1.6)),), anchor=anchor)
     cv.alpha_composite(L)
 
 
@@ -114,6 +139,7 @@ def render(scenes, audio, out, T, tag, test=None):
     end = Image.new('RGBA', (W, H), CREAM + (255,))
 
     def frame(t):
+        NOW[0] = t; OFF[0] = 0
         sc = next((s for s in scenes if s['t0'] <= t < s['t1']), scenes[-1]); lt = t - sc['t0']
         if sc.get('clip'):
             cv = clips[id(sc)].at(lt, sc.get('drift', (0, 1))).convert('RGBA')
@@ -124,7 +150,7 @@ def render(scenes, audio, out, T, tag, test=None):
             fl = Image.new('RGBA', (W, H), (255, 255, 255, int(200 * (1 - lt / 0.12)))); cv.alpha_composite(fl)
         if sc.get('head'): headline(cv, sc['head'], lt, size=sc.get('hsize', 70), hl=sc.get('hl'), y0=sc.get('hy', 250))
         if sc.get('draw'): sc['draw'](cv, t, lt)
-        pill(cv, 70, 110, 'BARAKA EDU', GOLD, GREEN); pill(cv, 1010, 110, tag, GREEN, (255, 255, 255), anchor='r') if False else None
+        pill(cv, 70, 110, 'BARAKA EDU', GOLD, GREEN, static=True)
         d = ImageDraw.Draw(cv); f = F(IB, 30); tw = f.getlength(tag) + 52
         d.rounded_rectangle((1010 - tw, 110, 1010, 168), 29, fill=(255, 255, 255)); d.text((1010 - tw / 2, 139), tag, font=f, fill=GREEN, anchor='mm')
         return cv.convert('RGB')
